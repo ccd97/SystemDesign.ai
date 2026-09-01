@@ -41,6 +41,7 @@ async function transcribeViaLive(
   }
 
   const durationSec = Math.max(1, pcm.length / LIVE_SAMPLE_RATE);
+  const isTranscribe = model.includes("transcribe");
 
   return new Promise<TranscriptionSegment[]>((resolve, reject) => {
     const timeout = setTimeout(() => {
@@ -65,37 +66,40 @@ async function transcribeViaLive(
         return;
       }
 
-      // 1. Attempt regex extraction of JSON array
-      const jsonMatch = text.match(/\[\s*\{[\s\S]*\}\s*\]/);
-      if (jsonMatch) {
-        try {
-          const parsed = JSON.parse(jsonMatch[0]) as Array<{
-            text?: string;
-            startTimeSeconds?: number;
-            endTimeSeconds?: number;
-          }>;
+      // 1. For generative models: attempt regex extraction of JSON array
+      if (!isTranscribe) {
+        const jsonMatch = text.match(/\[\s*\{[\s\S]*\}\s*\]/);
+        if (jsonMatch) {
+          try {
+            const parsed = JSON.parse(jsonMatch[0]) as Array<{
+              text?: string;
+              startTimeSeconds?: number;
+              endTimeSeconds?: number;
+            }>;
 
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            const segments = parsed
-              .map((s) => ({
-                startMs: Math.max(0, Math.round(Number(s.startTimeSeconds ?? 0) * 1000)),
-                endMs: Math.max(0, Math.round(Number(s.endTimeSeconds ?? 0) * 1000)),
-                text: String(s.text ?? "").trim(),
-              }))
-              .filter((s) => s.text.length > 0)
-              .sort((a, b) => a.startMs - b.startMs);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              const segments = parsed
+                .map((s) => ({
+                  startMs: Math.max(0, Math.round(Number(s.startTimeSeconds ?? 0) * 1000)),
+                  endMs: Math.max(0, Math.round(Number(s.endTimeSeconds ?? 0) * 1000)),
+                  text: String(s.text ?? "").trim(),
+                }))
+                .filter((s) => s.text.length > 0)
+                .sort((a, b) => a.startMs - b.startMs);
 
-            if (segments.length > 0) {
-              resolve(segments);
-              return;
+              if (segments.length > 0) {
+                resolve(segments);
+                return;
+              }
             }
+          } catch {
+            // fall through to sentence distribution
           }
-        } catch {
-          // fall through to sentence distribution
         }
       }
 
       // 2. Fallback: Split raw text into natural sentences & distribute across duration
+      // For transcribe-live this is the primary path (no word timestamps supported)
       const sentences = text
         .split(/(?<=[.!?])\s+|\n+/)
         .map((s) => s.trim())
@@ -125,12 +129,34 @@ async function transcribeViaLive(
       resolve(segments);
     };
 
+    const handleTranscript = (text: string): void => {
+      if (text) {
+        accumulatedText += text;
+      }
+      if (finishTimeout) clearTimeout(finishTimeout);
+      finishTimeout = setTimeout(finish, 3000);
+    };
+
     const client = new GeminiLiveClient(
       apiKey,
       model,
       {
         onSetupComplete: () => {
-          const prompt = `Transcribe this audio recording verbatim.
+          if (isTranscribe) {
+            // Dedicated transcribe model: stream PCM via realtimeInput
+            // Chunk to avoid single huge WebSocket message
+            for (let i = 0; i < pcm.length; i += PCM_SAMPLES_PER_CHUNK) {
+              const chunk = pcm.subarray(i, Math.min(i + PCM_SAMPLES_PER_CHUNK, pcm.length));
+              client.sendAudio(pcmToBase64(chunk));
+            }
+            // Signal end of audio stream and turn completion
+            client.sendAudioStreamEnd();
+            client.sendTurnComplete();
+            // Fallback finish if server doesn't send turnComplete
+            if (finishTimeout) clearTimeout(finishTimeout);
+            finishTimeout = setTimeout(finish, 4000);
+          } else {
+            const prompt = `Transcribe this audio recording verbatim.
 Break it into short logical sentences/phrases (3 to 15 seconds long).
 For each segment, provide:
 - "startTimeSeconds": start time in seconds relative to 0.0s (start of audio).
@@ -142,17 +168,19 @@ Output ONLY a JSON array of segment objects in this exact format with no extra m
   { "text": "Sentence one.", "startTimeSeconds": 0.0, "endTimeSeconds": 3.0 },
   { "text": "Sentence two.", "startTimeSeconds": 3.0, "endTimeSeconds": 7.5 }
 ]`;
-          client.sendTurn(prompt, pcmToBase64(pcm));
-        },
-        onModelTranscript: (text) => {
-          if (text) {
-            accumulatedText += text;
+            client.sendTurn(prompt, pcmToBase64(pcm));
           }
-          if (finishTimeout) clearTimeout(finishTimeout);
-          finishTimeout = setTimeout(finish, 3000);
         },
+        onInputTranscript: handleTranscript,
+        onModelTranscript: handleTranscript,
         onTurnComplete: () => {
-          finish();
+          // For transcribe models, wait briefly for final inputTranscription flush
+          if (isTranscribe) {
+            if (finishTimeout) clearTimeout(finishTimeout);
+            finishTimeout = setTimeout(finish, 1500);
+          } else {
+            finish();
+          }
         },
         onError: (err) => {
           clearTimeout(timeout);
@@ -160,6 +188,7 @@ Output ONLY a JSON array of segment objects in this exact format with no extra m
           reject(new Error(err));
         },
       },
+      isTranscribe ? { responseModalities: ["TEXT"] } : undefined,
     );
 
     client.connect();
@@ -183,6 +212,18 @@ export async function transcribeAudio(
 
   const base64 = await blobToBase64(audioBlob);
   const mimeType = audioBlob.type || "audio/webm";
+  const isTranscribeRest = model.includes("transcribe");
+
+  // Dedicated transcribe models do not support generateContent with responseSchema.
+  // For those, skip REST and surface the Live error directly - the Live path is the only valid one.
+  // For generic models, keep structured JSON transcription via REST as before.
+  if (isTranscribeRest) {
+    // Transcribe models must use Live API; generateContent will 400.
+    // Provide helpful error instead of confusing REST 404.
+    throw new Error(
+      `REST transcription not supported for ${model}. Use Live API (transcribeViaLive) - check WebSocket connection and API key.`,
+    );
+  }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 120_000);

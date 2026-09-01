@@ -83,42 +83,48 @@ export class VoiceInput {
         }
       });
 
-      this.liveClient = new GeminiLiveClient(this.apiKey, this.model, {
-        onSetupComplete: () => {
-          if (settled) return;
-          // Flush buffered audio chunks
-          for (const chunk of this.audioBuffer) {
-            this.liveClient?.sendAudio(chunk);
-          }
-          this.audioBuffer = [];
-          settled = true;
-          resolve();
-        },
-        onInputTranscript: (text) => {
-          this.liveTranscript += text;
-          if (this.liveDebounce) {
-            clearTimeout(this.liveDebounce);
-            this.liveDebounce = setTimeout(() => this.finishLive?.(), 1500);
-          }
-          this.onPartialTranscript?.(this.liveTranscript);
-        },
-        onTurnComplete: () => {
-          if (!this.liveDebounce) {
-            this.liveDebounce = setTimeout(() => this.finishLive?.(), 1500);
-          }
-        },
-        onError: (error) => {
-          if (!settled) {
+      const isTranscribe = this.model.includes("transcribe");
+      this.liveClient = new GeminiLiveClient(
+        this.apiKey,
+        this.model,
+        {
+          onSetupComplete: () => {
+            if (settled) return;
+            // Flush buffered audio chunks
+            for (const chunk of this.audioBuffer) {
+              this.liveClient?.sendAudio(chunk);
+            }
+            this.audioBuffer = [];
             settled = true;
-            this.pcmCapture?.stop();
-            this.pcmCapture = null;
-            reject(new Error(error));
-          }
+            resolve();
+          },
+          onInputTranscript: (text) => {
+            this.liveTranscript += text;
+            if (this.liveDebounce) {
+              clearTimeout(this.liveDebounce);
+              this.liveDebounce = setTimeout(() => this.finishLive?.(), 1500);
+            }
+            this.onPartialTranscript?.(this.liveTranscript);
+          },
+          onTurnComplete: () => {
+            if (!this.liveDebounce) {
+              this.liveDebounce = setTimeout(() => this.finishLive?.(), 1500);
+            }
+          },
+          onError: (error) => {
+            if (!settled) {
+              settled = true;
+              this.pcmCapture?.stop();
+              this.pcmCapture = null;
+              reject(new Error(error));
+            }
+          },
+          onClose: () => {
+            this.liveClient = null;
+          },
         },
-        onClose: () => {
-          this.liveClient = null;
-        },
-      });
+        isTranscribe ? { responseModalities: ["TEXT"] } : undefined,
+      );
 
       this.liveClient.connect();
     });
@@ -146,6 +152,10 @@ export class VoiceInput {
       };
 
       this.finishLive = finish;
+      const isTranscribe = this.model.includes("transcribe");
+      if (isTranscribe) {
+        this.liveClient?.sendAudioStreamEnd();
+      }
       this.liveClient?.sendTurnComplete();
 
       setTimeout(finish, 5000);

@@ -109,22 +109,45 @@ export class GeminiLiveClient {
     }));
   }
 
-  private sendSetup(): void {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-    const systemText = this.options.systemInstruction ?? "Transcribe the user's speech exactly as they say it. Output only the transcription with no additional text.";
-
+  sendAudioStreamEnd(): void {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN || !this.setupComplete) return;
     this.ws.send(JSON.stringify({
-      setup: {
-        model: `models/${this.model}`,
-        generationConfig: {
-          responseModalities: this.options.responseModalities ?? ["AUDIO"],
-        },
-        systemInstruction: {
-          parts: [{ text: systemText }],
-        },
-        inputAudioTranscription: {},
+      realtimeInput: {
+        audioStreamEnd: true,
       },
     }));
+  }
+
+  private sendSetup(): void {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    const isTranscribe = this.model.includes("transcribe");
+    const responseModalities = this.options.responseModalities ?? (isTranscribe ? ["TEXT"] : ["AUDIO"]);
+
+    // For dedicated transcribe models, system instruction is unnecessary and can interfere.
+    // Only send it if explicitly provided or for non-transcribe models.
+    const hasExplicitInstruction = this.options.systemInstruction !== undefined;
+    const systemText = this.options.systemInstruction ?? "Transcribe the user's speech exactly as they say it. Output only the transcription with no additional text.";
+
+    const setupPayload: Record<string, unknown> = {
+      model: `models/${this.model}`,
+      generationConfig: {
+        responseModalities,
+      },
+      inputAudioTranscription: {},
+    };
+
+    if (!isTranscribe || hasExplicitInstruction) {
+      setupPayload.systemInstruction = {
+        parts: [{ text: systemText }],
+      };
+    }
+
+    // Enable output transcription for non-transcribe models so modelTurn text is available
+    if (!isTranscribe) {
+      (setupPayload as Record<string, unknown>).outputAudioTranscription = {};
+    }
+
+    this.ws.send(JSON.stringify({ setup: setupPayload }));
   }
 
   private async handleMessage(event: MessageEvent): Promise<void> {

@@ -14,7 +14,7 @@ export type Settings = {
 export const defaultSettings: Settings = {
   openRouterApiKey: "",
   geminiApiKey: "",
-  audioModel: "gemini-3.1-flash-live-preview",
+  audioModel: "gemini-3.5-transcribe-live",
   smartModel: "nvidia/nemotron-3-ultra-550b-a55b:free",
   fastModel: "google/gemini-3.1-flash-lite",
   enableAudioRecording: true,
