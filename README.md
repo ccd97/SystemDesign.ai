@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <a href="https://ccd97.github.io/SystemDesign.ai/">↓ Download & setup</a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/github/v/release/ccd97/SystemDesign.ai?style=flat-square" alt="Latest Release" />
   <img alt="GitHub package.json dev/peer/optional dependency version" src="https://img.shields.io/github/package-json/dependency-version/ccd97/SystemDesign.ai/dev/typescript">
   <img alt="GitHub Downloads (all assets, all releases)" src="https://img.shields.io/github/downloads/ccd97/SystemDesign.ai/total">
@@ -142,8 +146,8 @@ Open any past recording from the sidebar to review your performance in detail:
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/system-design-ai.git
-cd system-design-ai
+git clone https://github.com/ccd97/SystemDesign.ai.git
+cd SystemDesign.ai
 
 # Install dependencies
 npm install

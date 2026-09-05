@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SystemDesign.ai — AI-assisted system design interviews</title>
+<meta name="description" content="Desktop app for AI-assisted system design mock interviews." />
+<link rel="icon" href="https://raw.githubusercontent.com/ccd97/SystemDesign.ai/main/media/icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --paper:#f3eee1;
+    --card:#fffdf4;
+    --ink:#211d14;
+    --red:#d9481c;
+    --yellow:#ffcf3f;
+    --tape:rgba(226,208,165,.9);
+    --mono:"Space Mono",ui-monospace,monospace;
+    --hand:"Caveat",cursive;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  ::selection{background:var(--red);color:var(--paper)}
+  body{
+    font-family:var(--mono);
+    color:var(--ink);
+    background-color:var(--paper);
+    background-image:radial-gradient(rgba(33,29,20,.16) 1px,transparent 1.5px);
+    background-size:22px 22px;
+    line-height:1.5;
+  }
+  a{color:inherit}
+  html{scrollbar-gutter:stable}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 22px}
+
+  /* top strip */
+  .bar{border-bottom:2px solid var(--ink);background:var(--card)}
+  .bar-in{display:flex;align-items:center;justify-content:space-between;padding:12px 22px}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--hand);font-size:30px;font-weight:700}
+  .brand img{width:34px;height:34px}
+  .bar-r{display:flex;align-items:center;gap:12px;font-size:13px}
+  #ver{border:2px solid var(--ink);padding:1px 9px;border-radius:20px;background:var(--paper)}
+  .star{border:2px solid var(--ink);background:var(--ink);color:var(--paper);
+    padding:2px 14px;border-radius:20px;text-decoration:none;font-weight:700;
+    box-shadow:3px 3px 0 var(--red);display:inline-flex;align-items:center;gap:7px}
+  .star svg{width:16px;height:16px;fill:currentColor}
+  .star:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--red)}
+  .star:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--red)}
+
+  /* hero */
+  .hero{padding:64px 22px 10px}
+  .hero h1{font-family:var(--hand);font-weight:700;font-size:clamp(52px,9vw,104px);line-height:.95}
+  .hl{background:var(--yellow);padding:0 .12em;display:inline-block;transform:rotate(-1.5deg)}
+  .hero p{margin-top:14px;font-size:15px;max-width:52ch}
+  .hero .down{display:inline-block;margin-top:10px;font-weight:700;text-decoration-thickness:2px;text-underline-offset:4px}
+  .hero .down:hover{color:var(--red)}
+
+  h2{font-size:13px;letter-spacing:.22em;text-transform:uppercase;margin:54px 0 26px;display:flex;align-items:baseline;gap:12px}
+  h2 .n{font-family:var(--hand);font-size:42px;color:var(--red);letter-spacing:0;transform:rotate(-3deg)}
+
+  .wall{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:30px 26px}
+  .pin{position:relative;background:var(--card);border:2px solid var(--ink);
+    box-shadow:5px 5px 0 var(--ink);padding:10px 10px 6px}
+  .wall .pin:nth-child(odd){transform:rotate(-1.1deg)}
+  .wall .pin:nth-child(even){transform:rotate(.9deg)}
+  .wall .pin:nth-child(3){transform:rotate(-.5deg)}
+  .pin::before{content:"";position:absolute;top:-13px;left:50%;translate:-50% 0;rotate:-4deg;
+    width:104px;height:24px;background:var(--tape);border:1px solid rgba(33,29,20,.25)}
+  .pin img{display:block;width:100%;background:#141310;border:2px solid var(--ink)}
+  .pin figcaption{display:flex;gap:8px;align-items:baseline;padding:9px 4px 5px;
+    font-family:var(--hand);font-size:25px;font-weight:500}
+  .pin figcaption b{font-family:var(--mono);font-size:12px;color:var(--red)}
+  .pin{cursor:zoom-in;transition:opacity .35s ease,filter .35s ease,transform .35s ease}
+  .wall{transition:transform .5s cubic-bezier(.2,.75,.25,1);transform-origin:0 0}
+  .wall.zooming{cursor:zoom-out}
+  .wall.zooming .pin{opacity:.08;filter:saturate(.3)}
+  .wall.zooming .pin.active{opacity:1;filter:none;transform:rotate(0deg);cursor:zoom-out}
+  .bar,.hero,footer,h2,.cut,#get{transition:opacity .4s ease,visibility .4s}
+  body.zoomed :is(.bar,.hero,footer,h2,.cut,#get){opacity:0;visibility:hidden}
+
+  .cut{border:0;border-top:2px dashed var(--ink);margin:60px 0 0;opacity:.55}
+
+  /* downloads + setup */
+  .get{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+  .card{background:var(--card);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:22px}
+  .card:nth-child(odd){transform:rotate(-.4deg)}
+  .card:nth-child(even){transform:rotate(.4deg)}
+  .card h3{font-family:var(--hand);font-size:34px;margin-bottom:14px}
+  .card.dark{background:var(--ink);color:var(--paper);box-shadow:6px 6px 0 var(--red)}
+  .dl{display:grid;gap:12px}
+  .dl a{display:block;text-decoration:none;font-weight:700;font-size:14px;text-align:center;
+    background:var(--paper);color:var(--ink);border:2px solid var(--paper);
+    padding:10px;box-shadow:4px 4px 0 var(--red)}
+  .dl a:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--red)}
+  .dl a:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--red)}
+  .dl a svg{width:18px;height:18px;fill:currentColor;vertical-align:-4px;margin-right:8px}
+  .fine{font-size:12px;margin-top:14px;opacity:.85}
+  .hide{display:none}
+  .card ol{list-style:none;display:grid;gap:12px;font-size:14px;counter-reset:step}
+  .card ol li{counter-increment:step;padding-left:34px;position:relative}
+  .card ol li::before{content:counter(step);position:absolute;left:0;top:-2px;
+    font-family:var(--hand);font-size:24px;color:var(--red);font-weight:700}
+  details{margin-top:16px;font-size:13px}
+  summary{cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  summary:hover{color:var(--red)}
+  pre{margin-top:10px;background:var(--ink);color:var(--paper);padding:14px;font-size:12px;
+    overflow-x:auto;border:2px solid var(--ink);font-family:var(--mono)}
+  .card.dark pre{background:rgba(0,0,0,.4);border-color:var(--paper)}
+
+  footer{border-top:2px solid var(--ink);margin-top:70px;background:var(--card)}
+  .foot{display:flex;justify-content:space-between;padding:14px 22px;font-size:12px}
+
+  a:focus-visible,summary:focus-visible,.pin:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+  @media (max-width:720px){
+    .get{grid-template-columns:1fr}
+    .pin{cursor:default}
+    .hero{padding-top:44px}
+    .bar-in{padding:10px 16px}
+    .brand{font-size:24px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transform:none !important;transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap bar-in">
+    <span class="brand"><img src="https://raw.githubusercontent.com/ccd97/SystemDesign.ai/main/media/icon.png" alt="" />SystemDesign.ai</span>
+    <span class="bar-r"><em id="ver">v1.0.0</em><a class="star" href="https://github.com/ccd97/SystemDesign.ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>star</a></span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <h1><span class="hl">AI-assisted</span> system design<br />mock interviews.</h1>
+    <p>Open-source desktop app. Generate a practice question, draw your architecture on canvas while narrating, then get an AI-scored report.</p>
+    <a class="down" href="#get">mac · linux · windows ↓</a>
+  </section>
+
+  <section>
+    <h2><span class="n">01 /</span> what it does</h2>
+    <div class="wall">
+      <figure class="pin">
+        <img src="https://raw.githubusercontent.com/ccd97/SystemDesign.ai/main/media/question-gen.gif" alt="AI interview question appearing on the canvas" loading="lazy" />
+        <figcaption><b>a.</b> Generate a design question</figcaption>
+      </figure>
+      <figure class="pin">
+        <img src="https://raw.githubusercontent.com/ccd97/SystemDesign.ai/main/media/recording.gif" alt="Recording toolbar with timer and pause controls" loading="lazy" />
+        <figcaption><b>b.</b> Record your session</figcaption>
+      </figure>
+      <figure class="pin">
+        <img src="https://raw.githubusercontent.com/ccd97/SystemDesign.ai/main/media/chatbot.gif" alt="AI interviewer chat answering a clarifying question" loading="lazy" />
+        <figcaption><b>c.</b> Ask the AI interviewer</figcaption>
+      </figure>
+      <figure class="pin">
+        <img src="https://raw.githubusercontent.com/ccd97/SystemDesign.ai/main/media/judge-report.gif" alt="AI judge report with per-dimension scores" loading="lazy" />
+        <figcaption><b>d.</b> Let AI score your design</figcaption>
+      </figure>
+      <figure class="pin">
+        <img src="https://raw.githubusercontent.com/ccd97/SystemDesign.ai/main/media/playback.gif" alt="Recording review with audio synced to event timeline" loading="lazy" />
+        <figcaption><b>e.</b> Replay/Review the session</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <hr class="cut" />
+
+  <section id="get">
+    <h2><span class="n">02 /</span> install</h2>
+    <div class="get">
+      <div class="card dark">
+        <h3>download</h3>
+        <div class="dl" id="dl">
+          <a id="dl-mac" href="#get" aria-label="Download for macOS (.dmg)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>.dmg</a>
+          <a id="dl-linux" href="#get" aria-label="Download for Linux (.AppImage)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 00-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.357.357 0 00-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139zm.529 3.405h.013c.213 0 .396.062.584.198.19.135.33.332.438.533.105.259.158.459.166.724 0-.02.006-.04.006-.06v.105a.086.086 0 01-.004-.021l-.004-.024a1.807 1.807 0 01-.15.706.953.953 0 01-.213.335.71.71 0 00-.088-.042c-.104-.045-.198-.064-.284-.133a1.312 1.312 0 00-.22-.066c.05-.06.146-.133.183-.198.053-.128.082-.264.088-.402v-.02a1.21 1.21 0 00-.061-.4c-.045-.134-.101-.2-.183-.333-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 00-.205.334 1.18 1.18 0 00-.09.4v.019c.002.089.008.179.02.267-.193-.067-.438-.135-.607-.202a1.635 1.635 0 01-.018-.2v-.02a1.772 1.772 0 01.15-.768c.082-.22.232-.406.43-.533a.985.985 0 01.594-.2zm-2.962.059h.036c.142 0 .27.048.399.135.146.129.264.288.344.465.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024-.152.055-.274.135-.393.2.012-.09.013-.18.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.613.613 0 00-.166-.267.248.248 0 00-.183-.064h-.021c-.071.006-.13.04-.186.132a.552.552 0 00-.12.27.944.944 0 00-.023.33v.015c.012.135.037.2.08.334.046.134.098.2.166.268.01.009.02.018.034.024-.07.057-.117.07-.176.136a.304.304 0 01-.131.068 2.62 2.62 0 01-.275-.402 1.772 1.772 0 01-.155-.667 1.759 1.759 0 01.08-.668 1.43 1.43 0 01.283-.535c.128-.133.26-.2.418-.2zm1.37 1.706c.332 0 .733.065 1.216.399.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399v-.131a.571.571 0 01.016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465-.276.135-.588.292-1.012.267a1.139 1.139 0 01-.448-.067 3.566 3.566 0 01-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005c-.4-.246-.616-.512-.686-.71-.07-.268-.005-.47.193-.6.224-.135.38-.271.483-.336.104-.074.143-.102.176-.131h.002v-.003c.169-.202.436-.47.839-.601.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473.286.534.855 1.659 1.102 3.024.156-.005.33.018.513.064.646-1.671-.546-3.467-1.089-3.966-.22-.2-.232-.335-.123-.335.59.534 1.365 1.572 1.646 2.757.13.535.16 1.104.021 1.67.067.028.135.06.205.067 1.032.534 1.413.938 1.23 1.537v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224-.915-.4-1.646-.336-1.77.465-.008.043-.013.066-.018.135-.068.023-.139.053-.209.064-.43.268-.662.669-.793 1.187-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35-1.5 1.072-3.58 1.538-5.348.334a2.645 2.645 0 00-.402-.533 1.45 1.45 0 00-.275-.333c.182 0 .338-.03.465-.067a.615.615 0 00.314-.334c.108-.267 0-.697-.345-1.163-.345-.467-.931-.995-1.788-1.521-.63-.4-.986-.87-1.15-1.396-.165-.534-.143-1.085-.015-1.645.245-1.07.873-2.11 1.274-2.763.107-.065.037.135-.408.974-.396.751-1.14 2.497-.122 3.854a8.123 8.123 0 01.647-2.876c.564-1.278 1.743-3.504 1.836-5.268.048.036.217.135.289.202.218.133.38.333.59.465.21.201.477.335.876.335.039.003.075.006.11.006.412 0 .73-.134.997-.268.29-.134.52-.334.74-.4h.005c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377.588.134 1.434-.333 1.791-.765l.211-.01c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876.085.4.154.78.409 1.066.486.527.645.906.636 1.14l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595-.63.401-1.746.712-2.457 1.57-.618.737-1.37 1.14-2.036 1.191-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69.176-.668.428-1.344.463-1.897.037-.714.076-1.335.195-1.814.12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01c.053 0 .105.005.157.014.376.055.706.333 1.023.752l.91 1.664.003.003c.243.533.754 1.064 1.189 1.637.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294-.645.135-1.52.002-2.395-.464-.968-.536-2.118-.469-2.857-.602-.369-.066-.61-.2-.723-.4-.11-.2-.113-.602.123-1.23v-.004l.002-.003c.117-.334.03-.752-.027-1.118-.055-.401-.083-.71.043-.94.16-.334.396-.4.69-.533.294-.135.64-.202.915-.47h.002v-.002c.256-.268.445-.601.668-.838.19-.201.38-.336.663-.336zm7.159-9.074c-.435.201-.945.535-1.488.535-.542 0-.97-.267-1.28-.466-.154-.134-.28-.268-.373-.335-.164-.134-.144-.333-.074-.333.109.016.129.134.199.2.096.066.215.2.36.333.292.2.68.467 1.167.467.485 0 1.053-.267 1.398-.466.195-.135.445-.334.648-.467.156-.136.149-.267.279-.267.128.016.034.134-.147.332a8.097 8.097 0 01-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05.074-.043.18-.027.26.004.063 0 .16.067.15.135-.006.049-.085.066-.135.066-.055 0-.092-.043-.141-.068-.052-.018-.146-.008-.163-.065zm-.551 0c-.02.058-.113.049-.166.066-.047.025-.086.068-.14.068-.05 0-.13-.02-.136-.068-.01-.066.088-.133.15-.133.08-.031.184-.047.259-.005.019.009.036.03.03.05v.02h.003z"/></svg>.AppImage</a>
+          <a id="dl-win" href="#get" aria-label="Download for Windows (.exe)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8.2" height="8.2"/><rect x="12.8" y="3" width="8.2" height="8.2"/><rect x="3" y="12.8" width="8.2" height="8.2"/><rect x="12.8" y="12.8" width="8.2" height="8.2"/></svg>.exe</a>
+        </div>
+        <p class="fine" id="dl-note">finding the latest release…</p>
+        <p class="fine hide" id="dl-fallback">see the <a href="https://github.com/ccd97/SystemDesign.ai/releases">releases page</a></p>
+        <details>
+          <summary>or run from source</summary>
+          <pre>git clone https://github.com/ccd97/SystemDesign.ai.git
+cd SystemDesign.ai
+npm install
+npm run dev</pre>
+        </details>
+      </div>
+      <div class="card">
+        <h3>setup</h3>
+        <ol>
+          <li>get keys — <a href="https://openrouter.ai/keys">openrouter</a> (judge, questions, chat) + <a href="https://aistudio.google.com/apikey">gemini</a> (transcription). Both have free tiers.</li>
+          <li>paste them in Settings, gear icon in the top bar</li>
+          <li>generate a question, hit record, draw and explain out loud</li>
+          <li>stop, replay the session, run the judge for a score</li>
+        </ol>
+        <p class="fine">→ <a href="https://github.com/ccd97/SystemDesign.ai/blob/main/docs/API_SETUP.md">key setup guide</a></p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot"><span>SystemDesign.ai</span><span>by Cyprien Dcunha · MIT</span></div>
+</footer>
+
+<script>
+  // Wire the three download buttons to the latest release assets (one link each, always current).
+  fetch("https://api.github.com/repos/ccd97/SystemDesign.ai/releases/latest")
+    .then(function (r) { if (!r.ok) throw new Error("no release"); return r.json(); })
+    .then(function (d) {
+      var assets = d.assets || [];
+      function pick(pred) { var a = assets.find(pred); return a && a.browser_download_url; }
+      var files = {
+        "dl-mac": pick(function (a) { return /\.dmg$/i.test(a.name); }),
+        "dl-linux": pick(function (a) { return /\.AppImage$/i.test(a.name); }),
+        "dl-win": pick(function (a) { return /portable\.exe$/i.test(a.name); }) ||
+                  pick(function (a) { return /\.exe$/i.test(a.name); })
+      };
+      Object.keys(files).forEach(function (id) {
+        if (files[id]) document.getElementById(id).href = files[id];
+      });
+      document.getElementById("ver").textContent = d.tag_name || "v1.0.0";
+      document.getElementById("dl-note").textContent = d.tag_name || "";
+      if (!files["dl-mac"] && !files["dl-linux"] && !files["dl-win"]) throw new Error("no assets");
+    })
+    .catch(function () {
+      document.getElementById("dl").style.display = "none";
+      document.getElementById("dl-note").style.display = "none";
+      document.getElementById("dl-fallback").classList.remove("hide");
+    });
+</script>
+
+<script>
+  // Camera zoom: the wall scales so the clicked card fills the viewport. Click anywhere, Esc, or resize to zoom out.
+  var wall = document.querySelector(".wall"), active = null;
+  var zoomOK = window.matchMedia("(min-width: 721px)");
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function zoomPin(fig) {
+    var r = fig.getBoundingClientRect();
+    var w = wall.getBoundingClientRect();
+    var s = Math.min(window.innerWidth * 0.92 / r.width, window.innerHeight * 0.86 / r.height);
+    // card center in wall-local coords (origin pinned to wall top-left below)
+    var cx = (r.left + r.width / 2) - w.left;
+    var cy = (r.top + r.height / 2) - w.top;
+    // mapping: v' = w + s*p + t  →  t = V - w - s*c lands the card center on the viewport center
+    var tx = window.innerWidth / 2 - w.left - s * cx;
+    var ty = window.innerHeight / 2 - w.top - s * cy;
+    wall.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + s + ")";
+    wall.classList.add("zooming");
+    fig.classList.add("active");
+    active = fig;
+    document.body.style.overflow = "hidden";
+    document.body.classList.add("zoomed");
+  }
+  function resetZoom() {
+    if (!active) return;
+    wall.style.transform = "";
+    wall.classList.remove("zooming");
+    active.classList.remove("active");
+    active = null;
+    document.body.style.overflow = "";
+    document.body.classList.remove("zoomed");
+  }
+  document.querySelectorAll(".pin").forEach(function (fig) {
+    fig.tabIndex = 0;
+    fig.addEventListener("click", function (e) {
+      if (!zoomOK.matches || reduceMotion.matches) return;
+      e.stopPropagation();
+      if (active) resetZoom(); else zoomPin(fig);
+    });
+    fig.addEventListener("keydown", function (e) {
+      if (!zoomOK.matches || reduceMotion.matches) return;
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (!active) zoomPin(fig); }
+    });
+  });
+  document.addEventListener("click", resetZoom);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") resetZoom();
+  });
+  window.addEventListener("resize", resetZoom);
+</script>
+
+</body>
+</html>
