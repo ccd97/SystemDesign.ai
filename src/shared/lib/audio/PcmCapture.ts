@@ -1,4 +1,5 @@
 import { arrayBufferToBase64 } from "../../utils/utils";
+import { floatTo16BitPCM } from "./pcmUtils";
 
 const TARGET_SAMPLE_RATE = 16000;
 
@@ -36,7 +37,7 @@ export class PcmCapture {
   private workletNode: AudioWorkletNode | null = null;
   private onChunk: ((base64: string) => void) | null = null;
 
-  async start(onChunk: (base64: string) => void): Promise<void> {
+  async start(onChunk: (base64: string) => void, deviceId?: string): Promise<void> {
     this.onChunk = onChunk;
     this.audioContext = await ensureSharedCtx();
     this.stream = await navigator.mediaDevices.getUserMedia({
@@ -45,6 +46,7 @@ export class PcmCapture {
         channelCount: 1,
         echoCancellation: true,
         noiseSuppression: true,
+        ...(deviceId ? { deviceId: { ideal: deviceId } } : {}),
       },
     });
     this.source = this.audioContext.createMediaStreamSource(this.stream);
@@ -89,13 +91,4 @@ export class PcmCapture {
     }
     return result;
   }
-}
-
-function floatTo16BitPCM(float32: Float32Array): Int16Array {
-  const int16 = new Int16Array(float32.length);
-  for (let i = 0; i < float32.length; i++) {
-    const s = Math.max(-1, Math.min(1, float32[i]));
-    int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
-  }
-  return int16;
 }

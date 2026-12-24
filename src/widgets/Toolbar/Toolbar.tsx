@@ -1,4 +1,14 @@
-import { Circle, Loader2, Moon, Pause, Scale, Sparkles, Square, Sun, Timer } from "lucide-react";
+import {
+  Circle,
+  Loader2,
+  Moon,
+  Pause,
+  Scale,
+  Sparkles,
+  Square,
+  Sun,
+  Timer,
+} from "lucide-react";
 import type { CanvasTheme } from "../../entities/canvas";
 import type { JudgeStatus } from "../../features/judge";
 import type { QuestionGenStatus } from "../../features/questions";

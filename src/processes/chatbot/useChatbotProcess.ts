@@ -58,12 +58,15 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       onRecordCustomEvent?.("candidate_question", `[${source}] ${question}`);
 
       try {
+        const fastApiKey =
+          settings.fastProvider === "gemini" ? settings.geminiApiKey : settings.openRouterApiKey;
         const response = await askChatbot(
-          settings.openRouterApiKey,
+          fastApiKey,
           settings.fastModel,
           current.interviewQuestionFull || current.interviewQuestion,
           [...current.messages, userMsg],
           question,
+          settings.fastProvider,
         );
 
         const assistantMsg: ChatbotMessage = {
@@ -93,10 +96,23 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
   );
 
   const handleStartListening = useCallback(() => {
+    const deviceId = settings.audioDeviceId || undefined;
+    const audioApiKey =
+      settings.audioProvider === "gemini" ? settings.geminiApiKey : settings.openRouterApiKey;
     if (!voiceInputRef.current) {
-      voiceInputRef.current = new VoiceInput(settings.geminiApiKey, settings.audioModel);
+      voiceInputRef.current = new VoiceInput(
+        audioApiKey,
+        settings.audioModel,
+        deviceId,
+        settings.audioProvider,
+      );
     } else {
-      voiceInputRef.current.updateModel(settings.audioModel);
+      voiceInputRef.current.updateConfig(
+        audioApiKey,
+        settings.audioModel,
+        settings.audioProvider,
+        deviceId,
+      );
     }
     voiceInputRef.current.setOnPartialTranscript((text) => {
       updateChatbotState((prev) => ({ ...prev, voiceTranscript: text }));

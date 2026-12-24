@@ -2,7 +2,6 @@ const WS_BASE = "wss://generativelanguage.googleapis.com/ws/google.ai.generative
 
 type GeminiLiveClientEvents = {
   onSetupComplete?: () => void;
-  onTranscript?: (text: string, isFinal: boolean) => void;
   onInputTranscript?: (text: string, isFinal: boolean) => void;
   onModelTranscript?: (text: string, isFinal: boolean) => void;
   onTurnComplete?: () => void;
@@ -144,7 +143,7 @@ export class GeminiLiveClient {
 
     // Enable output transcription for non-transcribe models so modelTurn text is available
     if (!isTranscribe) {
-      (setupPayload as Record<string, unknown>).outputAudioTranscription = {};
+      setupPayload.outputAudioTranscription = {};
     }
 
     this.ws.send(JSON.stringify({ setup: setupPayload }));
@@ -185,7 +184,6 @@ export class GeminiLiveClient {
     const inputTranscription = serverContent.inputTranscription as { text?: string; finished?: boolean } | undefined;
     if (inputTranscription?.text) {
       this.events.onInputTranscript?.(inputTranscription.text, inputTranscription.finished ?? false);
-      this.events.onTranscript?.(inputTranscription.text, inputTranscription.finished ?? false);
     }
 
     const outputTranscription = serverContent.outputTranscription as { text?: string } | undefined;

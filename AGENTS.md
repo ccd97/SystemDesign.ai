@@ -14,19 +14,29 @@ SystemDesign.ai — an Electron + React + TypeScript desktop app for system desi
 
 ```
 electron/
-  main.ts          # Main process — all file I/O via IPC handlers
-  preload.ts       # Context bridge — exposes canvasAPI, recordingAPI, settingsAPI, recorderAPI
+  main.ts           # Main process — all file I/O & system IPC handlers
+  preload.ts        # Context bridge — exposes appAPI, canvasAPI, recordingAPI, settingsAPI, recorderAPI
 src/
-  App.tsx           # Root component, all app state lives here
-  canvas/           # Canvas CRUD & Excalidraw serialization
-  recorder/         # Recording engine (diff-based), AudioRecorder, transcription merge
-  chatbot/          # AI interviewer chatbot (prompts + runner)
-  judge/            # AI judge scoring (prompts + runner)
-  questions/        # Interview question generator
-  openrouter/       # OpenRouter chat completion client (retries, timeouts)
-  gemini/           # Gemini audio transcription client
-  settings/         # Settings types, defaults, validation, React context
-  components/       # All React UI components
+  app/              # App entry & providers (SettingsProvider, ToastProvider)
+  pages/            # Page-level composition (EditorPage)
+  widgets/          # Composite UI blocks (Sidebar, CanvasEditor, Chatbot, etc.)
+  processes/        # Cross-feature workflows (useCanvasProcess, useChatbotProcess, useRecordingProcess)
+  features/         # User-facing features (canvas, chatbot, judge, questions, recorder, settings)
+    settings/
+      api/          # sendFeedback.ts
+      lib/          # testModel.ts
+      model/        # Settings validation
+      ui/           # SettingsDialog.tsx, FeedbackTab.tsx
+  entities/         # Core domain types & stores (canvas, recording, settings)
+  shared/
+    components/     # Shared UI primitives (ui/button, dialog, input, select, etc.) & ErrorBanner
+    lib/
+      ai/           # chatCompletion.ts, geminiAudio.ts, openRouterAudio.ts, GeminiLiveClient.ts, OpenRouterRealtimeClient.ts
+      audio/        # AudioRecorder.ts, PcmCapture.ts, VoiceInput.ts, pcmUtils.ts, transcribeAudio.ts
+      canvas/       # addTextElement.ts
+      checkForUpdates.ts
+    types/          # Shared types (AIProvider, ChatbotMessage, TranscriptionSegment, ExcalidrawElementData)
+    utils/          # formatDuration, rounded, arrayBufferToBase64, fetchWithTimeout
   styles.css        # All CSS (single file)
   vite-env.d.ts     # Window API type declarations
 ```
@@ -36,7 +46,7 @@ src/
 - **IPC bridge**: Main process handles file I/O. Renderer calls `window.canvasAPI.*`, `window.recordingAPI.*`, etc. Types declared in `vite-env.d.ts`.
 - **No database**: JSON files stored in `userData/canvases/`. Canvas index at `index.json`, canvas data as `.excalidraw`, recordings as `{sessionId}.json`, audio as `.webm`, judge reports as `.judge.json`.
 - **Recording engine**: `Recorder` class diffs Excalidraw scene snapshots to produce semantic events (element_created, element_moved, text_edited, etc.). Coalesces rapid changes. Periodic snapshots every 10 events.
-- **AI calls**: All go through `chatCompletion()` in `src/openrouter/chatCompletion.ts` (3 retries, exponential backoff, 2min timeout). Audio transcription uses Gemini directly in `src/gemini/client.ts`.
+- **AI calls**: Chat goes through `chatCompletion()` in `src/shared/lib/ai/chatCompletion.ts` (supports OpenRouter and Gemini, 3 retries, exponential backoff, 2min timeout). Audio transcription routes through `transcribeAudio()` in `src/shared/lib/audio/transcribeAudio.ts` to `openRouterAudio.ts` or `geminiAudio.ts`. Realtime voice input uses `VoiceInput.ts` with `GeminiLiveClient.ts` or `OpenRouterRealtimeClient.ts` (provider wire protocols configured in `REALTIME_PROTOCOLS`).
 - **Named exports only** — no default exports anywhere.
 - **Type imports** — always use `import type` for type-only imports.
 - **State management** — all state in `AppContent` component via `useState`/`useRef`. No Redux/Zustand.

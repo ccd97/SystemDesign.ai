@@ -1,7 +1,8 @@
-import { app, BrowserWindow, dialog, ipcMain } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defaultSettings, type Settings } from "../src/entities/settings/model/types";
@@ -323,6 +324,30 @@ function createWindow() {
 app.whenReady().then(() => {
   ipcMain.handle("settings:load", readSettings);
   ipcMain.handle("settings:save", (_event, settings: Settings) => writeSettings(settings));
+
+  ipcMain.handle("app:get-version", () => app.getVersion());
+  ipcMain.handle("app:get-system-info", () => ({
+    platform: os.platform(),
+    release: os.release(),
+    arch: os.arch(),
+  }));
+  ipcMain.handle("app:open-external", (_event, url: string) => {
+    if (typeof url !== "string") return undefined;
+    try {
+      const parsed = new URL(url);
+      if (
+        parsed.protocol === "https:" &&
+        parsed.hostname === "github.com" &&
+        (parsed.pathname === "/ccd97/SystemDesign.ai" ||
+          parsed.pathname.startsWith("/ccd97/SystemDesign.ai/"))
+      ) {
+        return shell.openExternal(parsed.toString());
+      }
+    } catch {
+      return undefined;
+    }
+    return undefined;
+  });
 
   ipcMain.handle("canvas:list", listCanvases);
   ipcMain.handle("canvas:create", (_event, name: string) => createCanvas(name));

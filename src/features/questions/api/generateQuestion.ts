@@ -1,3 +1,4 @@
+import type { AIProvider } from "../../../entities/settings/model/types";
 import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
 
 export const domains = [
@@ -29,6 +30,7 @@ function pickDomain(): string | null {
 export type GenerateQuestionOptions = {
   domain?: string | null;
   context?: string;
+  provider?: AIProvider;
 };
 
 export async function generateQuestion(
@@ -77,7 +79,7 @@ Respond with ONLY the JSON object. No preamble, no explanation.`,
         content: "Generate a new HLD interview question.",
       },
     ],
-    { temperature: 1.0 },
+    { temperature: 1.0, provider: options?.provider },
   );
 
   return JSON.parse(response.trim());

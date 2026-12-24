@@ -1,3 +1,4 @@
 export { AudioRecorder, type AudioChunk } from "./AudioRecorder";
-export { PcmCapture } from "./pcmCapture";
+export { PcmCapture } from "./PcmCapture";
+export { transcribeAudio } from "./transcribeAudio";
 export { VoiceInput } from "./VoiceInput";

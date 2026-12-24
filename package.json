@@ -1,13 +1,13 @@
 {
   "name": "system-design-ai",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Desktop app for recording Excalidraw interactions.",
   "private": true,
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && vite build",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.node.json --noEmit && vite build",
     "icon": "python3 scripts/create-icon.py",
     "pack:mac": "npm run icon && npm run build && electron-builder --mac --dir",
     "dist:mac": "npm run icon && npm run build && electron-builder --mac",
@@ -85,5 +85,10 @@
     "dmg": {
       "artifactName": "${productName}-${version}-${arch}.${ext}"
     }
+  },
+  "allowScripts": {
+    "electron@31.7.7": true,
+    "electron-winstaller@5.4.0": true,
+    "esbuild@0.21.5": true
   }
 }

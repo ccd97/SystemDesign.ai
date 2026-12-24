@@ -221,8 +221,8 @@ All settings are accessible from the **Settings** dialog (⚙️):
 ### Models
 | Model Slot | Default | Purpose |
 |---|---|---|
-| Audio Model | `gemini-3.1-flash-live-preview` | Audio → text transcription via Google AI |
-| Smart Model | `nvidia/nemotron-3-ultra-550b-a55b:free` | Judge evaluation (needs strong reasoning) |
+| Audio Model | `gemini-3.5-transcribe-live` | Audio → text transcription via Google AI |
+| Smart Model | `nvidia/nemotron-3.5-super-vl:free` | Judge evaluation (needs strong reasoning) |
 | Fast Model | `google/gemini-3.1-flash-lite` | Question gen & chatbot (speed matters) |
 
 > 💡 You can swap in **any model** available on OpenRouter — including free open-source models like Llama and Gemma. Browse models at [openrouter.ai/models](https://openrouter.ai/models).
@@ -292,4 +292,4 @@ Contributions are welcome! Feel free to open issues, suggest features, or submit
 
 ## 📄 License
 
-MIT — use it, modify it, ship it.
+MIT-Derived Source-Available No Closed-Source AI Labs License ([MITNCAI-1.1](./LICENSE)).

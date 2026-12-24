@@ -1,8 +1,9 @@
+import type { AIProvider } from "../../../entities/settings/model/types";
 import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
 import type { RecordingSession } from "../../../entities/recording";
 import type { JudgeStatus } from "../../../entities/recording";
 import { buildJudgePrompt } from "../api/buildJudgePrompt";
-import type { JudgeReport } from "../model/types";
+import type { JudgeReport } from "../../../entities/recording";
 
 function extractJson(text: string): string {
   const fenceMatch = text.match(/```(?:json)?\s*\n?([\s\S]*?)\n?\s*```/);
@@ -22,13 +23,17 @@ export async function runJudge(
   model: string,
   session: RecordingSession,
   onStatusChange: (status: JudgeStatus) => void,
+  provider: AIProvider = "openrouter",
 ): Promise<JudgeReport> {
   const { sessionId } = session;
   onStatusChange({ state: "running", sessionId });
 
   try {
     const messages = buildJudgePrompt(session);
-    const response = await chatCompletion(apiKey, model, messages, { temperature: 0.3 });
+    const response = await chatCompletion(apiKey, model, messages, {
+      temperature: 0.3,
+      provider,
+    });
 
     const jsonText = extractJson(response);
     const parsed = JSON.parse(jsonText) as Record<string, unknown>;

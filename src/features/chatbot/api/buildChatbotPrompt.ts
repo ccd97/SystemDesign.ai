@@ -2,9 +2,13 @@ import type { ChatMessage } from "../../../shared/lib/ai/chatCompletion";
 import type { ChatbotMessage } from "../../../entities/chatbot";
 
 export function buildChatbotSystemPrompt(interviewQuestion: string): string {
+  const questionLine = interviewQuestion.trim()
+    ? `The interview question is: "${interviewQuestion}"`
+    : `No interview question is pre-selected. Do NOT invent or assume one (for example, do not default to a URL shortener). If the candidate hasn't shared a problem yet, politely ask what they'd like to practice; once they mention one, treat that as the interview question.`;
+
   return `You are a system design interviewer conducting a high-level design interview.
 
-The interview question is: "${interviewQuestion}"
+${questionLine}
 
 Your role:
 - Answer ONLY clarifying questions from the candidate.

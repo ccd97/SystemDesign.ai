@@ -1,6 +1,6 @@
 import { formatDuration } from "../../../shared/utils/utils";
 import { CheckCircle2, TrendingUp, X } from "lucide-react";
-import type { JudgeReport as JudgeReportType } from "../model/types";
+import type { JudgeReport as JudgeReportType } from "../../../entities/recording";
 import { Button } from "../../../shared/components/ui/button";
 import {
   Dialog,

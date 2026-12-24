@@ -1,3 +1,5 @@
+export type AIProvider = "openrouter" | "gemini";
+
 export type ChatbotMessage = {
   role: "user" | "assistant";
   text: string;

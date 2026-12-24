@@ -41,3 +41,9 @@ contextBridge.exposeInMainWorld("recorderAPI", {
   export: (defaultPath: string, json: string) =>
     ipcRenderer.invoke("recorder:export", defaultPath, json),
 });
+
+contextBridge.exposeInMainWorld("appAPI", {
+  getVersion: () => ipcRenderer.invoke("app:get-version"),
+  getSystemInfo: () => ipcRenderer.invoke("app:get-system-info"),
+  openExternal: (url: string) => ipcRenderer.invoke("app:open-external", url),
+});

@@ -35,6 +35,11 @@ declare global {
       load: () => Promise<Settings>;
       save: (settings: Settings) => Promise<void>;
     };
+    appAPI: {
+      getVersion: () => Promise<string>;
+      getSystemInfo: () => Promise<{ platform: string; release: string; arch: string }>;
+      openExternal: (url: string) => Promise<void>;
+    };
   }
 }
 

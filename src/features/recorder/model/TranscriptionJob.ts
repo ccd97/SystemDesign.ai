@@ -1,5 +1,6 @@
+import type { AIProvider } from "../../../entities/settings/model/types";
 import type { TranscriptionSegment } from "./types";
-import { transcribeAudio } from "../../../shared/lib/gemini";
+import { transcribeAudio } from "../../../shared/lib/audio/transcribeAudio";
 
 export type TranscriptionStatus =
   | { state: "idle" }
@@ -13,11 +14,12 @@ export async function runTranscription(
   audioBlob: Blob,
   sessionId: string,
   onStatusChange: (status: TranscriptionStatus) => void,
+  provider: AIProvider = "gemini",
 ): Promise<TranscriptionSegment[]> {
   onStatusChange({ state: "running", sessionId });
 
   try {
-    const segments = await transcribeAudio(apiKey, model, audioBlob);
+    const segments = await transcribeAudio(apiKey, model, audioBlob, provider);
     onStatusChange({ state: "done", sessionId, segments });
     return segments;
   } catch (err) {

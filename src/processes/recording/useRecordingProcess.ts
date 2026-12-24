@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { AIProvider } from "../../entities/settings/model/types";
 import type { ChatbotState } from "../../entities/chatbot";
 import type { JudgeReport } from "../../features/judge";
 import { runJudge, type JudgeStatus } from "../../features/judge";
@@ -24,9 +25,12 @@ type SceneState = {
 type RecordingProcessOptions = {
   openRouterApiKey: string;
   smartModel: string;
+  smartProvider: AIProvider;
   geminiApiKey: string;
   audioModel: string;
+  audioProvider: AIProvider;
   enableAudioRecording: boolean;
+  audioDeviceId: string;
   chatbotStateRef: React.MutableRefObject<ChatbotState>;
   refreshRecordings: (canvasId?: string) => Promise<unknown>;
   setSelectedRecording: (session: RecordingSession | undefined | ((prev: RecordingSession | undefined) => RecordingSession | undefined)) => void;
@@ -36,9 +40,12 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
   const {
     openRouterApiKey,
     smartModel,
+    smartProvider,
     geminiApiKey,
     audioModel,
+    audioProvider,
     enableAudioRecording,
+    audioDeviceId,
     chatbotStateRef,
     refreshRecordings,
     setSelectedRecording,
@@ -78,6 +85,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
         scene,
         enableAudioRecording,
         chatbotStateRef.current.interviewQuestionFull || undefined,
+        audioDeviceId || undefined,
       );
       setIsRecording(true);
       setIsPaused(false);
@@ -85,7 +93,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
       setStartedAtMs(recorderRef.current.startedAtMs);
       setLastSession(undefined);
     },
-    [enableAudioRecording, chatbotStateRef],
+    [enableAudioRecording, audioDeviceId, chatbotStateRef],
   );
 
   const pauseRecording = useCallback(() => {
@@ -114,13 +122,15 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
         if (session.audioBlob) {
           await saveAudioBlob(session.canvasId, session.sessionId, session.audioBlob);
         }
-        if (session.audioBlob && geminiApiKey) {
+        const audioApiKey = audioProvider === "gemini" ? geminiApiKey : openRouterApiKey;
+        if (session.audioBlob && audioApiKey) {
           runTranscription(
-            geminiApiKey,
+            audioApiKey,
             audioModel,
             session.audioBlob,
             session.sessionId,
             setTranscriptionStatus,
+            audioProvider,
           )
             .then(async (segments) => {
               await persistTranscription(session.canvasId, session.sessionId, segments);
@@ -141,18 +151,20 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
       }
       return session;
     },
-    [chatbotStateRef, geminiApiKey, audioModel, refreshRecordings, setSelectedRecording],
+    [chatbotStateRef, geminiApiKey, openRouterApiKey, audioModel, audioProvider, refreshRecordings, setSelectedRecording],
   );
 
   const runJudgeEvaluation = useCallback(
     async (session: RecordingSession) => {
-      if (!openRouterApiKey) return;
+      const smartApiKey = smartProvider === "gemini" ? geminiApiKey : openRouterApiKey;
+      if (!smartApiKey) return;
       try {
         const report = await runJudge(
-          openRouterApiKey,
+          smartApiKey,
           smartModel,
           session,
           setJudgeStatus,
+          smartProvider,
         );
         await window.recordingAPI.saveJudge(session.canvasId, session.sessionId, report);
         setJudgeReport(report);
@@ -161,17 +173,19 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
         // error status already set by runJudge
       }
     },
-    [openRouterApiKey, smartModel],
+    [openRouterApiKey, geminiApiKey, smartModel, smartProvider],
   );
 
   const retryTranscription = useCallback(
     async (session: RecordingSession) => {
       if (!session.hasAudio) return;
-      if (!geminiApiKey) {
+      const audioApiKey = audioProvider === "gemini" ? geminiApiKey : openRouterApiKey;
+      if (!audioApiKey) {
+        const providerLabel = audioProvider === "gemini" ? "Gemini" : "OpenRouter";
         setTranscriptionStatus({
           state: "error",
           sessionId: session.sessionId,
-          error: "Gemini API key is required for audio transcription. Please configure it in Settings.",
+          error: `${providerLabel} API key is required for audio transcription. Please configure it in Settings.`,
         });
         return;
       }
@@ -186,11 +200,12 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
       }
       try {
         const segments = await runTranscription(
-          geminiApiKey,
+          audioApiKey,
           audioModel,
           blob,
           session.sessionId,
           setTranscriptionStatus,
+          audioProvider,
         );
         await persistTranscription(session.canvasId, session.sessionId, segments);
         await refreshRecordings(session.canvasId);
@@ -210,7 +225,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
         });
       }
     },
-    [geminiApiKey, audioModel, refreshRecordings, setSelectedRecording, setTranscriptionStatus, setLastSession],
+    [geminiApiKey, openRouterApiKey, audioModel, audioProvider, refreshRecordings, setSelectedRecording, setTranscriptionStatus, setLastSession],
   );
 
   const recordChange = useCallback((scene: SceneState) => {

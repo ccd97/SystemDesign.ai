@@ -1,5 +1,5 @@
 import { Excalidraw } from "@excalidraw/excalidraw";
-import { PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react";
+import { CloudDownload, PanelLeftClose, PanelLeftOpen, Settings, X } from "lucide-react";
 import { createTextElement } from "../../features/canvas";
 import { generateQuestion } from "../../features/questions";
 import type { QuestionGenStatus } from "../../features/questions";
@@ -25,6 +25,7 @@ import type { ChatbotState } from "../../entities/chatbot";
 import { useRecordingProcess } from "../../processes/recording";
 import { useCanvasProcess } from "../../processes/canvas";
 import { useChatbotProcess } from "../../processes/chatbot";
+import { checkForUpdates, type UpdateCheckResult } from "../../shared/lib/checkForUpdates";
 import type { ExcalidrawElementData } from "../../shared/types";
 
 type ExcalidrawApi = {
@@ -59,6 +60,34 @@ export function EditorPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [questionGenStatus, setQuestionGenStatus] = useState<QuestionGenStatus>({ state: "idle" });
   const [questionDialogOpen, setQuestionDialogOpen] = useState(false);
+  const [appVersion, setAppVersion] = useState("");
+  const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult>({ status: "idle" });
+
+  const handleCheckForUpdates = useCallback(async (versionOverride?: string) => {
+    const version = versionOverride || appVersion || (await window.appAPI.getVersion());
+    if (!appVersion && version) {
+      setAppVersion(version);
+    }
+    setUpdateInfo({ status: "checking" });
+    const result = await checkForUpdates(version);
+    setUpdateInfo(result);
+  }, [appVersion]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void window.appAPI.getVersion().then((version) => {
+      if (cancelled) return;
+      setAppVersion(version);
+      void checkForUpdates(version).then((result) => {
+        if (!cancelled) {
+          setUpdateInfo(result);
+        }
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const refreshRecordings = useCallback(async (canvasId?: string) => {
     const targetCanvasId = canvasId ?? canvas.activeCanvasIdRef.current;
@@ -74,9 +103,12 @@ export function EditorPage() {
   const recording = useRecordingProcess({
     openRouterApiKey: settings.openRouterApiKey,
     smartModel: settings.smartModel,
+    smartProvider: settings.smartProvider,
     geminiApiKey: settings.geminiApiKey,
     audioModel: settings.audioModel,
+    audioProvider: settings.audioProvider,
     enableAudioRecording: settings.enableAudioRecording,
+    audioDeviceId: settings.audioDeviceId,
     chatbotStateRef,
     refreshRecordings,
     setSelectedRecording,
@@ -168,14 +200,16 @@ export function EditorPage() {
   }
 
   async function handleConfirmGenerate(domain: string | null, context: string) {
-    if (!settings.openRouterApiKey || !canvas.activeCanvasId) return;
+    const fastApiKey =
+      settings.fastProvider === "gemini" ? settings.geminiApiKey : settings.openRouterApiKey;
+    if (!fastApiKey || !canvas.activeCanvasId) return;
 
     setQuestionGenStatus({ state: "generating" });
     try {
       const { title, full } = await generateQuestion(
-        settings.openRouterApiKey,
+        fastApiKey,
         settings.fastModel,
-        { domain, context },
+        { domain, context, provider: settings.fastProvider },
       );
 
       const textElement = createTextElement({ text: full, x: 100, y: 60, fontSize: 28, theme: canvas.activeTheme });
@@ -253,6 +287,31 @@ export function EditorPage() {
               <p>{canvas.activeCanvas?.name ?? "No canvas selected"}</p>
             </div>
           </div>
+          {updateInfo.status === "update-available" &&
+            settings.dismissedUpdateVersion !== updateInfo.latestVersion && (
+              <div className="update-banner-wrap">
+                <button
+                  type="button"
+                  className="update-available-banner"
+                  title={`Open GitHub release v${updateInfo.latestVersion}`}
+                  onClick={() => void window.appAPI.openExternal(updateInfo.releaseUrl)}
+                >
+                  <CloudDownload aria-hidden="true" size={15} />
+                  <span>Update available · v{updateInfo.latestVersion}</span>
+                </button>
+                <button
+                  type="button"
+                  className="update-banner-dismiss"
+                  title="Dismiss update notification"
+                  aria-label="Dismiss update notification"
+                  onClick={() =>
+                    updateSettings({ dismissedUpdateVersion: updateInfo.latestVersion })
+                  }
+                >
+                  <X aria-hidden="true" size={9} strokeWidth={2.6} />
+                </button>
+              </div>
+            )}
         <Toolbar
           isRecording={recording.isRecording}
           isPaused={recording.isPaused}
@@ -386,6 +445,9 @@ export function EditorPage() {
           onOpenChange={setSettingsOpen}
           settings={settings}
           onUpdateSettings={updateSettings}
+          appVersion={appVersion}
+          updateInfo={updateInfo}
+          onCheckForUpdates={() => void handleCheckForUpdates()}
         />
 
         <QuestionDialog

@@ -1,33 +1,14 @@
 import type { TranscriptionSegment } from "../../types";
-import { arrayBufferToBase64 } from "../../utils/utils";
-import { GeminiLiveClient } from "../ai/GeminiLiveClient";
+import { GeminiLiveClient } from "./GeminiLiveClient";
+import {
+  blobToBase64,
+  decodeToPcm16,
+  LIVE_SAMPLE_RATE,
+  PCM_SAMPLES_PER_CHUNK,
+  pcmToBase64,
+} from "../audio/pcmUtils";
 
 const BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
-const LIVE_SAMPLE_RATE = 16000;
-const PCM_SAMPLES_PER_CHUNK = (LIVE_SAMPLE_RATE * 3000) / 1000; // 3000ms chunks
-
-async function blobToBase64(blob: Blob): Promise<string> {
-  const buffer = await blob.arrayBuffer();
-  return arrayBufferToBase64(buffer);
-}
-
-async function decodeToPcm16(blob: Blob): Promise<Int16Array> {
-  const ctx = new OfflineAudioContext(1, 1, LIVE_SAMPLE_RATE);
-  const arrayBuffer = await blob.arrayBuffer();
-  const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
-  const raw = audioBuffer.getChannelData(0);
-  const pcm = new Int16Array(raw.length);
-  for (let i = 0; i < raw.length; i++) {
-    const s = Math.max(-1, Math.min(1, raw[i]));
-    pcm[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
-  }
-  return pcm;
-}
-
-function pcmToBase64(pcm: Int16Array): string {
-  const buf = pcm.buffer as ArrayBuffer;
-  return arrayBufferToBase64(buf.slice(pcm.byteOffset, pcm.byteOffset + pcm.byteLength));
-}
 
 async function transcribeViaLive(
   apiKey: string,
@@ -195,15 +176,11 @@ Output ONLY a JSON array of segment objects in this exact format with no extra m
   });
 }
 
-export async function transcribeAudio(
+export async function transcribeWithGemini(
   apiKey: string,
   model: string,
   audioBlob: Blob,
 ): Promise<TranscriptionSegment[]> {
-  if (audioBlob.size < 1024) {
-    return [];
-  }
-
   try {
     return await transcribeViaLive(apiKey, model, audioBlob);
   } catch (err) {

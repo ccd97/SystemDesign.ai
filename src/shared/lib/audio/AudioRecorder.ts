@@ -46,8 +46,10 @@ export class AudioRecorder {
     }
   }
 
-  async start(): Promise<void> {
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  async start(deviceId?: string): Promise<void> {
+    this.stream = await navigator.mediaDevices.getUserMedia({
+      audio: deviceId ? { deviceId: { ideal: deviceId } } : true,
+    });
 
     this.audioContext = new AudioContext();
     const source = this.audioContext.createMediaStreamSource(this.stream);

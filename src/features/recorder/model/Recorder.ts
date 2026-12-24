@@ -236,7 +236,14 @@ export class Recorder {
     return this.activeSession.totalPausedMs + currentPauseMs;
   }
 
-  async start(canvasId: string, canvasName: string, scene: SceneInput, enableAudio = false, question?: string) {
+  async start(
+    canvasId: string,
+    canvasName: string,
+    scene: SceneInput,
+    enableAudio = false,
+    question?: string,
+    audioDeviceId?: string,
+  ) {
     const now = Date.now();
     this.activeSession = {
       sessionId: makeId(),
@@ -252,7 +259,7 @@ export class Recorder {
 
     if (enableAudio) {
       try {
-        await this.audioRecorder.start();
+        await this.audioRecorder.start(audioDeviceId);
       } catch {
         if (this.activeSession) {
           this.activeSession.audioFailed = true;

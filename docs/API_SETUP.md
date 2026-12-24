@@ -32,7 +32,7 @@ Powers audio transcription (speech → text). Free tier is generous (1,500 reque
 
 1. Go to [aistudio.google.com/apikey](https://aistudio.google.com/apikey) and sign in with Google
 2. Click **Create API Key** → select or create a project
-3. Copy the key (starts with `AIza...`)
+3. Copy the generated API key
 4. Paste it into **Settings → Gemini API Key** in the app
 
 ---
